@@ -11,7 +11,7 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
 
 const app = initializeApp({
   apiKey: 'AIzaSyCF3U3Oux8WjEmPSfO6an8aUbGweVLaQl8',
-  authDomain: 'celula-recomeco-f1372.firebaseapp.com',
+  authDomain: 'jeanmellobastos-jpg.github.io',
   projectId: 'celula-recomeco-f1372',
   storageBucket: 'celula-recomeco-f1372.firebasestorage.app',
   messagingSenderId: '610476630743',
