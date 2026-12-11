@@ -1,5 +1,5 @@
 // Mantém o app abrindo sem internet. Ao mudar o app, aumente a versão.
-const CACHE = 'agenda-bastos-v7';
+const CACHE = 'agenda-bastos-v8';
 const FILES = ['./', 'index.html', 'fb.js', 'manifest.json', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-180.png',
   'logos/jean.jpg', 'logos/rayanne.jpg', 'logos/pessoal.jpg', 'logos/bcm.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
