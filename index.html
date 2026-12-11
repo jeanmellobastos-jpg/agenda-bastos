@@ -60,8 +60,9 @@ main{overflow-y:auto;height:100%}
 h1{font-size:clamp(32px,4.4vw,46px);line-height:1.05;margin:12px 0 4px;font-weight:800;letter-spacing:-.01em}
 .sub{color:var(--mut);margin:0 0 14px}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding-bottom:8px}
-.tabs{display:flex;gap:2px;overflow-x:auto;flex:1 1 420px}
-.tab{padding:8px 12px;min-height:40px;white-space:nowrap;color:var(--mut);font-weight:500}
+.tabs{position:relative;display:flex;gap:2px;overflow-x:auto;flex:1 1 420px;min-width:0;scrollbar-width:none;-webkit-overflow-scrolling:touch}.tabs::-webkit-scrollbar{display:none}
+@media (max-width:700px){.tabs{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}}
+.tab{flex:none;padding:8px 12px;min-height:40px;white-space:nowrap;color:var(--mut);font-weight:500}
 .tab:hover{background:var(--hov)}
 .tab.on{color:var(--ink);box-shadow:inset 0 -2px 0 var(--ink);border-radius:0}
 #q{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 10px;width:180px;font-size:16px}
@@ -531,6 +532,7 @@ function render(){
  nav();
  $('#bigico').innerHTML=`${w.l}<img src="${w.img}" alt="${esc(w.name)}" onerror="this.remove()">`;$('#title').textContent=w.name;$('#subt').textContent=w.sub;
  $('#tabs').innerHTML=VIEWS.map(([k,n])=>`<button class="tab${S.view===k?' on':''}" role="tab" aria-selected="${S.view===k}" data-view="${k}">${n}</button>`).join('');
+ {const t=$('#tabs'),on=t.querySelector('.on');if(on&&(on.offsetLeft<t.scrollLeft||on.offsetLeft+on.offsetWidth>t.scrollLeft+t.clientWidth))t.scrollLeft=on.offsetLeft-16}
  $('#view').innerHTML=V[S.view]();
  document.title=(S.ws==='geral'?'':w.name+' · ')+'Agenda Bastos';
 }
