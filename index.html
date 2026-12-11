@@ -261,8 +261,8 @@ textarea{min-height:80px;resize:vertical;margin-top:6px}
  <div class="prop" data-for="equip"><label for="f-estado">Situação</label><select id="f-estado"><option value="ok">Disponível</option><option value="manut">Em manutenção</option><option value="baixa">Vendido / baixado</option></select></div>
  <div class="prop" data-for="lanc"><label for="f-catl">Categoria</label><input id="f-catl" list="cats" placeholder="Ex.: Serviços, Combustível, Software"></div>
  <label class="chk" data-for="equip" id="w-inv"><input type="checkbox" id="f-inv" checked> Lançar a compra como investimento no Financeiro</label>
- <div class="prop" data-for="evento lanc"><label for="f-rep">Repetir</label><select id="f-rep"><option value="">Não repete</option><option value="semanal">Toda semana</option><option value="mensal">Todo mês</option></select></div>
- <div class="prop" data-for="lanc"><label for="f-ate">Repete até</label><input id="f-ate" type="date" aria-label="Repete até (deixe vazio se não tem fim)"></div>
+ <div class="prop" data-for="evento lanc lembrete"><label for="f-rep">Repetir</label><select id="f-rep"><option value="">Não repete</option><option value="semanal">Toda semana</option><option value="mensal">Todo mês</option></select></div>
+ <div class="prop" data-for="lanc lembrete"><label for="f-ate">Repete até</label><input id="f-ate" type="date" aria-label="Repete até (deixe vazio se não tem fim)"></div>
  <div data-for="evento"><div class="eqbox" id="f-eqbox"></div></div>
  <textarea id="f-notas" placeholder="Anotações, briefing, links, contatos…" aria-label="Anotações"></textarea>
  <div class="fbtn"><button type="button" class="del" id="f-del">Excluir</button><button type="button" class="ghost" id="f-orc" data-for="evento">Gerar orçamento</button><button type="button" class="ghost" id="f-cancel">Cancelar</button><button class="btn" type="submit">Salvar</button></div>
@@ -363,7 +363,7 @@ function occ(a,from,to){
  const out=[];
  for(const i of a){
   if(!i.data)continue;
-  if((i.tipo==='evento'||i.tipo==='lanc')&&i.rep){
+  if((i.tipo==='evento'||i.tipo==='lanc'||i.tipo==='lembrete')&&i.rep){
    let d=pd(i.data),k=0;const dm=d.getDate(),fim=i.ate&&i.ate<to?i.ate:to;
    while(iso(d)<=fim&&k<600){if(iso(d)>=from)out.push({...i,dia:iso(d)});k++;d=i.rep==='semanal'?add(d,7):new Date(d.getFullYear(),d.getMonth()+1,dm)}
   }else if(i.data>=from&&i.data<=to)out.push({...i,dia:i.data});
@@ -377,7 +377,9 @@ function vis(tipos){
  if(S.q)a=a.filter(i=>[i.titulo,i.notas,i.local,i.cat,i.serie].join(' ').toLowerCase().includes(S.q));
  return a;
 }
-const done=i=>i.status==='feito';
+const done=i=>i.tipo==='lembrete'&&i.rep?(i.feitos||[]).includes(i.dia||''):i.status==='feito';
+// lembretes que repetem viram uma ocorrência por mês (ou semana), cada uma com o próprio check
+const lemExp=(a,ate)=>[...a.filter(i=>!(i.tipo==='lembrete'&&i.rep)),...occ(a.filter(i=>i.tipo==='lembrete'&&i.rep),'0000-01-01',ate||iso(add(new Date(),31))).map(o=>({...o,data:o.dia}))];
 
 /* cálculos */
 function deslCalc(d){
@@ -405,9 +407,9 @@ function row(i,o={}){
  const late=ck&&!done(i)&&i.data&&i.data<today();
  const eq=(i.equip||[]).length,cf=(i.conf||[]).filter(x=>(i.equip||[]).includes(x)).length;
  return `<div class="row${done(i)?' done':''}" data-id="${esc(i.id)}">
-  ${ck?`<button class="ck${done(i)?' on':''}" data-ck="${esc(i.id)}" aria-label="Concluir"></button>`:bd(i)}
+  ${ck?`<button class="ck${done(i)?' on':''}" data-ck="${esc(i.id)}"${i.rep&&i.dia?` data-dia="${esc(i.dia)}"`:''} aria-label="Concluir"></button>`:bd(i)}
   ${o.time!==false?`<span class="tm">${esc(i.hora||'')}</span>`:''}
-  <span class="t">${esc(i.titulo)}${i.local?` <span class="pill">· ${esc(i.local)}</span>`:''}</span>
+  <span class="t">${esc(i.titulo)}${i.local?` <span class="pill">· ${esc(i.local)}</span>`:''}${i.tipo==='lembrete'&&i.rep?` <span class="pill">· ${i.rep==='semanal'?'toda semana':'todo mês'}</span>`:''}</span>
   ${late?`<span class="tag late">atrasado</span>`:''}
   ${eq?`<span class="tag${cf<eq?'':' k'}">${cf}/${eq} equip.</span>`:''}
   ${o.date&&i.data?`<span class="tag">${esc(fmt(i.dia||i.data))}</span>`:''}
@@ -451,11 +453,11 @@ const visAll=t=>S.ws==='geral'?all(t):all(t).filter(i=>i.ws===S.ws);
 
 const V={
 resumo(){
- const a=vis(AG),t=today(),wk=iso(add(new Date(),7));
- const hoje=[...occ(a.filter(i=>i.tipo==='evento'),t,t),...a.filter(i=>i.tipo!=='evento'&&i.data===t)].sort((x,y)=>(x.hora||'99').localeCompare(y.hora||'99'));
- const atras=a.filter(i=>i.tipo!=='evento'&&!done(i)&&i.data&&i.data<t);
+ const a=vis(AG),t=today(),wk=iso(add(new Date(),7)),ax=lemExp(a);
+ const hoje=[...occ(a.filter(i=>i.tipo==='evento'),t,t),...ax.filter(i=>i.tipo!=='evento'&&i.data===t)].sort((x,y)=>(x.hora||'99').localeCompare(y.hora||'99'));
+ const atras=ax.filter(i=>i.tipo!=='evento'&&!done(i)&&i.data&&i.data<t);
  const prox=occ(a,iso(add(new Date(),1)),wk).filter(i=>!done(i));
- const lem=a.filter(i=>i.tipo==='lembrete'&&!done(i)).sort((x,y)=>(x.data||'9').localeCompare(y.data||'9')).slice(0,5);
+ const lem=ax.filter(i=>i.tipo==='lembrete'&&!done(i)).sort((x,y)=>(x.data||'9').localeCompare(y.data||'9')).slice(0,5);
  const metas=vis(['meta']),tf=a.filter(i=>i.tipo==='tarefa');
  let porWs='';
  if(S.ws==='geral'){
@@ -492,8 +494,8 @@ metas(){
  return `<div class="goals">${a.map(m=>{const p=pct(m);return `<div class="goal"><h3 data-id="${esc(m.id)}">${esc(m.titulo)}</h3><span class="pill">${esc(wsOf(m.ws).name)}${m.data?' · até '+esc(fmt(m.data)):''}</span><div class="pct">${p}%</div><div class="track"><b style="width:${p}%"></b></div><span class="pill">${esc(num(m.atual))} de ${esc(num(m.alvo))} ${esc(m.un||'')}</span><div class="act"><button data-inc="${esc(m.id)}" data-v="-1" aria-label="Diminuir">−1</button><button data-inc="${esc(m.id)}" data-v="1" aria-label="Aumentar">+1</button></div></div>`}).join('')}</div>`;
 },
 lembretes(){
- const a=vis(['lembrete']).sort((x,y)=>((x.data||'9')+(x.hora||'')).localeCompare((y.data||'9')+(y.hora||'')));
- const p=a.filter(i=>!done(i)),f=a.filter(done);
+ const a=lemExp(vis(['lembrete'])).sort((x,y)=>((x.data||'9')+(x.hora||'')).localeCompare((y.data||'9')+(y.hora||'')));
+ const p=a.filter(i=>!done(i)),f=a.filter(done).reverse().slice(0,30);
  return `<div class="sec"><h2>Pendentes <em>${p.length}</em></h2>${p.map(i=>row(i,{date:1})).join('')||empty('Tudo em dia.','lembrete')}</div>${f.length?`<div class="sec"><h2>Concluídos <em>${f.length}</em></h2>${f.map(i=>row(i,{date:1})).join('')}</div>`:''}`;
 },
 orcamentos(){return orcV()+modSec()},
@@ -611,7 +613,7 @@ const close=()=>{$('#ov').classList.remove('on');cur=null};
 function collect(){
  const t=cur.tipo,it={id:cur.id,tipo:t,titulo:F('titulo').value.trim()||'Sem título',ws:F('ws').value,data:F('data').value,notas:F('notas').value.trim(),criado:cur.criado||Date.now()};
  if(t==='evento')Object.assign(it,{hora:F('hora').value,fim:F('fim').value,local:F('local').value.trim(),rep:F('rep').value,equip:cur.equip||[],conf:(cur.conf||[]).filter(x=>(cur.equip||[]).includes(x))});
- if(t==='lembrete')Object.assign(it,{hora:F('hora').value,status:cur.status==='feito'?'feito':'afazer'});
+ if(t==='lembrete')Object.assign(it,{hora:F('hora').value,status:cur.status==='feito'?'feito':'afazer',rep:F('rep').value,ate:F('rep').value?F('ate').value:'',feitos:cur.feitos||[]});
  if(t==='tarefa')Object.assign(it,{status:F('status').value,prio:F('prio').value});
  if(t==='meta')Object.assign(it,{atual:num(F('atual').value),alvo:num(F('alvo').value),un:F('un').value.trim()});
  if(t==='equip')Object.assign(it,{cat:F('cat').value,valor:num(F('valor').value),diaria:num(F('diaria').value),serie:F('serie').value.trim(),estado:F('estado').value});
@@ -791,7 +793,7 @@ document.body.addEventListener('click',e=>{
  let el;
  if(el=g('data-ws'))return go(el.dataset.ws);
  if(el=g('data-view'))return go(null,el.dataset.view);
- if(el=g('data-ck')){const it=byId(el.dataset.ck);if(it)put({...it,status:done(it)?'afazer':'feito'});return}
+ if(el=g('data-ck')){const it=byId(el.dataset.ck),dia=el.dataset.dia;if(it&&it.rep&&dia){const f=it.feitos||[];put({...it,feitos:f.includes(dia)?f.filter(x=>x!==dia):[...f,dia]})}else if(it)put({...it,status:done(it)?'afazer':'feito'});return}
  if(el=g('data-inc')){const it=byId(el.dataset.inc);if(it)put({...it,atual:Math.max(0,num(it.atual)+ +el.dataset.v)});return}
  if(el=g('data-lanc')){const o=byId(el.dataset.lanc);if(o)lancar(o);return}
  if(el=g('data-new'))return novo(el.dataset.new,el.dataset.st?{status:el.dataset.st,data:''}:{});
