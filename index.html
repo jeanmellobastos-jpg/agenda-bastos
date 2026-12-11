@@ -797,7 +797,7 @@ $('#gate').addEventListener('click',e=>{
 gate('carregando');
 if(location.hostname==='localhost'&&location.search==='?demo'){
  const ok=async()=>{};FB={salvarItem:ok,apagarItem:ok,salvarModelos:ok,sair(){},entrar:ok};S.mode='db';S.user='Teste';gate(null);render();
-}else import('./fb.js').then(fb=>{
+}else import('./fb.js?v=4').then(fb=>{
  FB=fb;let unI=null,unM=null;
  fb.quandoLogar(u=>{
   unI&&unI();unM&&unM();unI=unM=null;
