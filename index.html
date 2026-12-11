@@ -268,7 +268,7 @@ textarea{min-height:80px;resize:vertical;margin-top:6px}
  <div class="fbtn"><button type="button" class="del" id="f-del">Excluir</button><button type="button" class="ghost" id="f-orc" data-for="evento">Gerar orçamento</button><button type="button" class="ghost" id="f-cancel">Cancelar</button><button class="btn" type="submit">Salvar</button></div>
 </form>
 </div>
-<datalist id="cats"><option value="Serviços"><option value="Publicidade / publi"><option value="Treinamento"><option value="Combustível"><option value="Alimentação"><option value="Assistente / freelancer"><option value="Software e assinaturas"><option value="Manutenção"><option value="Equipamentos"><option value="Impostos"><option value="Marketing"></datalist>
+<datalist id="cats"><option value="Serviços"><option value="Publicidade / publi"><option value="Treinamento"><option value="Combustível"><option value="Alimentação"><option value="Assistente / freelancer"><option value="Software e assinaturas"><option value="Manutenção"><option value="Equipamentos"><option value="Impostos"><option value="Marketing"><option value="Salário"><option value="Criação de conteúdo"><option value="Moradia"><option value="Mercado"><option value="Contas da casa"><option value="Transporte"><option value="Saúde"><option value="Educação"><option value="Lazer"><option value="Dízimo e ofertas"><option value="Cartão de crédito"><option value="Roupas"><option value="Outros"></datalist>
 
 <div class="ov" id="ov2">
 <form id="fo" autocomplete="off">
@@ -451,6 +451,18 @@ const modSec=()=>{
 const orcV=()=>V.orcBase();
 const visAll=t=>S.ws==='geral'?all(t):all(t).filter(i=>i.ws===S.ws);
 
+function casaSec(mes,f,k,L){
+ const emp=fin(occ(all('lanc').filter(l=>l.ws!=='pessoal'),k+'-01',k+'-31'));
+ const renda=emp.lucro+f.e,gastos=f.d,sobra=renda-gastos;
+ const cats={};mes.filter(l=>l.nat==='saida').forEach(l=>{const c=l.cat||'Outros';cats[c]=(cats[c]||0)+num(l.valor)});
+ const cl=Object.entries(cats).sort((a,b)=>b[1]-a[1]),mx=Math.max(1,...cl.map(c=>c[1]));
+ const fixas=L.filter(l=>l.rep&&l.nat==='saida'&&(l.data||'')<=k+'-31'&&(!l.ate||l.ate>=k+'-01')),tf=fixas.reduce((a,l)=>a+num(l.valor),0);
+ return `<div class="sec"><h2>Gastos da família <button class="ghost sm" data-new="lanc" data-nat="saida">+ Despesa</button></h2>`+
+  figs([['Entrou no mês',R(renda)],['Saiu (gastos da casa)',R(gastos)],['Sobrou',R(sobra),sobra<0?'neg':'']])+
+  `<p class="pill">Entrou = lucro do mês das empresas (receitas menos despesas delas) + entradas do Pessoal.</p>
+  <h3 style="font-size:15px;margin:16px 0 4px">Para onde foi o dinheiro</h3>${cl.map(([c,v])=>`<div class="hbar"><span>${esc(c)}</span><div class="track"><b style="width:${v/mx*100}%"></b></div><strong>${R(v)}</strong></div>`).join('')||'<div class="empty">Nenhum gasto lançado neste mês.</div>'}
+  <h3 style="font-size:15px;margin:16px 0 4px">Contas fixas <span class="pill">${R(tf)} por mês</span></h3>${fixas.map(l=>`<div class="row" data-id="${esc(l.id)}"><span class="t">${esc(l.titulo)}${l.cat?` <span class="pill">· ${esc(l.cat)}</span>`:''}</span><span class="tag">dia ${esc(String(pd(l.data).getDate()))}</span><strong class="r neg">− ${R(l.valor)}</strong></div>`).join('')||'<div class="empty">Nenhuma conta fixa ainda. Ao lançar uma despesa, escolha “Repetir: Todo mês”.</div>'}</div>`;
+}
 const V={
 resumo(){
  const a=vis(AG),t=today(),wk=iso(add(new Date(),7)),ax=lemExp(a);
@@ -515,11 +527,12 @@ financeiro(){
  const mx=Math.max(1,...fm.flatMap(([,x])=>[x.e,x.d+x.i]));
  const pend=visAll('orc').filter(o=>o.status==='aprovado'&&!o.lancado);
  const tot=fin([...L.filter(l=>!l.rep),...occ(L.filter(l=>l.rep),'0000-01-01',ym(new Date())+'-31')]);
- let por='';
+ let por='',casa='';
+ if(S.ws==='pessoal')casa=casaSec(mes,f,k,L);
  if(S.ws==='geral'){const r=WS.slice(1).map(w=>[w,fin(mes.filter(l=>l.ws===w.id))]);por=`<div class="sec"><h2>Por empresa no mês</h2><div class="scroll"><table><thead><tr><th>Empresa</th><th class="r">Receitas</th><th class="r">Despesas</th><th class="r">Lucro</th></tr></thead><tbody>${r.map(([w,x])=>`<tr data-ws="${w.id}"><td>${esc(w.name)}</td><td class="r">${R(x.e)}</td><td class="r">${R(x.d)}</td><td class="r ${x.lucro<0?'neg':''}">${R(x.lucro)}</td></tr>`).join('')}</tbody></table></div></div>`}
- return monthNav(m,'fm')+figs([['Receitas',R(f.e)],['Despesas',R(f.d)],['Lucro operacional',R(f.lucro),f.lucro<0?'neg':''],['Investimentos',R(f.i)],['Margem',(f.e?Math.round(f.lucro/f.e*100):0)+'%',f.lucro<0?'neg':'']])+
+ return monthNav(m,'fm')+(S.ws==='pessoal'?'':figs([['Receitas',R(f.e)],['Despesas',R(f.d)],['Lucro operacional',R(f.lucro),f.lucro<0?'neg':''],['Investimentos',R(f.i)],['Margem',(f.e?Math.round(f.lucro/f.e*100):0)+'%',f.lucro<0?'neg':'']]))+
  `<div class="cols"><div>
-  <div class="sec"><h2>Lançamentos do mês <button class="ghost sm" data-new="lanc">+ Lançamento</button></h2>${mes.map(l=>`<div class="row" data-id="${esc(l.id)}">${bd(l)}<span class="tm">${esc(fd(l.data).slice(0,5))}</span><span class="t">${esc(l.titulo)}${l.cat?` <span class="pill">· ${esc(l.cat)}</span>`:''}${l.rep?' <span class="pill">· todo mês</span>':''}</span>${l.nat==='investimento'?'<span class="tag">investimento</span>':''}<strong class="r ${l.nat==='entrada'?'':'neg'}">${l.nat==='entrada'?'+':'−'} ${R(l.valor)}</strong></div>`).join('')||empty('Nenhum lançamento neste mês.','lanc')}</div>
+  ${casa}<div class="sec"><h2>Lançamentos do mês <button class="ghost sm" data-new="lanc">+ Lançamento</button></h2>${mes.map(l=>`<div class="row" data-id="${esc(l.id)}">${bd(l)}<span class="tm">${esc(fd(l.data).slice(0,5))}</span><span class="t">${esc(l.titulo)}${l.cat?` <span class="pill">· ${esc(l.cat)}</span>`:''}${l.rep?' <span class="pill">· todo mês</span>':''}</span>${l.nat==='investimento'?'<span class="tag">investimento</span>':''}<strong class="r ${l.nat==='entrada'?'':'neg'}">${l.nat==='entrada'?'+':'−'} ${R(l.valor)}</strong></div>`).join('')||empty('Nenhum lançamento neste mês.','lanc')}</div>
   ${por}
  </div><div>
   <div class="sec"><h2>Últimos 6 meses</h2>${fm.map(([d,x])=>`<div style="margin:10px 0"><div style="display:flex;justify-content:space-between;font-size:14px"><span>${MES[d.getMonth()].slice(0,3)}/${String(d.getFullYear()).slice(2)}</span><strong class="${x.lucro<0?'neg':''}">${R(x.lucro)}</strong></div><div class="track" style="margin:3px 0"><b style="width:${x.e/mx*100}%"></b></div><div class="track"><b class="g" style="width:${(x.d+x.i)/mx*100}%"></b></div></div>`).join('')}<p class="pill">Barra preta: receitas · cinza: despesas + investimentos. Número: lucro operacional.</p></div>
@@ -796,7 +809,7 @@ document.body.addEventListener('click',e=>{
  if(el=g('data-ck')){const it=byId(el.dataset.ck),dia=el.dataset.dia;if(it&&it.rep&&dia){const f=it.feitos||[];put({...it,feitos:f.includes(dia)?f.filter(x=>x!==dia):[...f,dia]})}else if(it)put({...it,status:done(it)?'afazer':'feito'});return}
  if(el=g('data-inc')){const it=byId(el.dataset.inc);if(it)put({...it,atual:Math.max(0,num(it.atual)+ +el.dataset.v)});return}
  if(el=g('data-lanc')){const o=byId(el.dataset.lanc);if(o)lancar(o);return}
- if(el=g('data-new'))return novo(el.dataset.new,el.dataset.st?{status:el.dataset.st,data:''}:{});
+ if(el=g('data-new'))return novo(el.dataset.new,el.dataset.st?{status:el.dataset.st,data:''}:el.dataset.nat?{nat:el.dataset.nat}:{});
  if(el=g('data-mv')){const k=el.dataset.mv,v=+el.dataset.v;S[k]=!v?new Date():k==='sem'?add(S.sem,7*v):new Date(S[k].getFullYear(),S[k].getMonth()+v,1);return render()}
  if(el=g('data-modo')){S.modo=el.dataset.modo;saveV();return render()}
  if(el=g('data-hide')){const w=el.dataset.hide;S.hide=S.hide.includes(w)?S.hide.filter(x=>x!==w):[...S.hide,w];saveV();return render()}
