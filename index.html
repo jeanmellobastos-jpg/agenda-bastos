@@ -178,6 +178,10 @@ textarea{min-height:80px;resize:vertical;margin-top:6px}
 .ln .lt{text-align:right;font-size:14px;font-variant-numeric:tabular-nums}
 .ln button{min-height:34px;color:var(--mut);font-size:18px}
 .lh{font-size:13px;color:var(--mut);margin-bottom:2px}
+.dg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.dg label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
+.dg input,.dg select{width:100%}
+.dres{margin-top:8px;font-size:14px;display:flex;flex-wrap:wrap;gap:6px 16px}
 .sum{background:var(--side);border-radius:10px;padding:14px 16px;align-self:start;position:sticky;top:0}
 .sum div{display:flex;justify-content:space-between;gap:8px;padding:4px 0;font-size:15px;font-variant-numeric:tabular-nums}
 .sum .tot{border-top:2px solid var(--ink);margin-top:6px;padding-top:8px;font-size:18px;font-weight:800}
@@ -276,6 +280,7 @@ textarea{min-height:80px;resize:vertical;margin-top:6px}
   <div class="osec"><h3>Serviços <button type="button" class="ghost sm" data-addl="serv">+ Serviço</button></h3><div class="lh ln"><span>Descrição</span><span>Qtd</span><span>Valor unit.</span><span class="lt">Total</span><span></span></div><div id="o-serv"></div></div>
   <div class="osec"><h3>Equipamentos <button type="button" class="ghost sm" data-addl="equip">+ Equipamento</button></h3><div class="lh ln"><span>Do patrimônio</span><span>Diárias</span><span>Diária</span><span class="lt">Total</span><span></span></div><div id="o-equip"></div></div>
   <div class="osec"><h3>Custos internos <button type="button" class="ghost sm" data-addl="custo">+ Custo</button></h3><div class="lh">Não aparecem para o cliente: deslocamento, assistente, alimentação, edição terceirizada…</div><div id="o-custo"></div></div>
+  <div class="osec"><h3>Deslocamento</h3><div class="lh">Digite os km de ida e volta. O combustível entra como custo interno; o que passar dos km sem cobrança é cobrado do cliente.</div><div id="o-desl"></div></div>
   <textarea id="o-notas" placeholder="Condições, forma de pagamento, prazo de entrega…" aria-label="Observações"></textarea>
  </div>
  <div class="sum" id="o-sum"></div>
@@ -374,11 +379,18 @@ function vis(tipos){
 const done=i=>i.status==='feito';
 
 /* cálculos */
+function deslCalc(d){
+ d=d||{};const km=num(d.km),vi=Math.max(1,num(d.vi)||1);
+ if(!km)return {km:0,vi,litros:0,custo:0,kmCob:0,cli:0};
+ const litros=num(d.cons)>0?km*vi/num(d.cons):0,kmCob=Math.max(0,km-num(d.fr))*vi;
+ return {km,vi,litros,custo:litros*num(d.gas),kmCob,cli:kmCob*num(d.tx)};
+}
 function calc(o){
  const L=o.linhas||[],s=k=>L.filter(l=>l.k===k).reduce((a,l)=>a+num(l.qtd)*num(l.valor),0);
- const serv=s('serv'),eq=s('equip'),custo=s('custo'),sub=serv+eq,total=Math.max(0,sub-num(o.desconto)),imp=total*num(o.imposto)/100,lucro=total-imp-custo;
+ const dl=deslCalc(o.desl);
+ const serv=s('serv'),eq=s('equip'),custo=s('custo')+dl.custo,desl=dl.cli,sub=serv+eq+desl,total=Math.max(0,sub-num(o.desconto)),imp=total*num(o.imposto)/100,lucro=total-imp-custo;
  const den=1-(num(o.imposto)+num(o.margem))/100;
- return {serv,eq,custo,sub,total,imp,lucro,margem:total?lucro/total*100:0,sug:den>0?(custo+0)/den:0};
+ return {serv,eq,desl,dl,custo,sub,total,imp,lucro,margem:total?lucro/total*100:0,sug:den>0?(custo+0)/den:0};
 }
 function eqReceita(id){return all('orc').filter(o=>o.status==='aprovado').reduce((a,o)=>a+(o.linhas||[]).filter(l=>l.k==='equip'&&l.eq===id).reduce((b,l)=>b+num(l.qtd)*num(l.valor),0),0)}
 function eqUsos(id){return all('evento').filter(e=>(e.equip||[]).includes(id)).length}
@@ -626,9 +638,10 @@ let co=null;
 const O=id=>$('#o-'+id);
 function openO(o){
  co=JSON.parse(JSON.stringify(o));co.linhas=co.linhas||[];
+ co.desl={...deslPadrao(),km:0,vi:1,...(co.desl||{})};
  O('titulo').value=co.titulo||'';O('ws').value=co.ws||'jean';O('data').value=co.data||'';O('status').value=co.status||'rascunho';O('notas').value=co.notas||'';
  O('del').style.display=byId(co.id)?'':'none';
- oMods();oLines();oSum();
+ oMods();oLines();oDesl();oSum();
  $('#ov2').classList.add('on');setTimeout(()=>O('titulo').focus(),30);
 }
 function oMods(){
@@ -649,10 +662,23 @@ function oLines(){
   O(k).innerHTML=co.linhas.map((l,i)=>[l,i]).filter(([l])=>l.k===k).map(([l,i])=>`<div class="ln" data-i="${i}">${k==='equip'?`<select data-f="eq" aria-label="Equipamento"><option value="">Escolher…</option>${eqs.map(e=>`<option value="${esc(e.id)}" ${e.id===l.eq?'selected':''}>${esc(e.titulo)}</option>`).join('')}</select>`:`<input data-f="desc" value="${esc(l.desc)}" placeholder="${k==='serv'?'Ex.: cobertura de evento 4h':'Ex.: combustível, assistente'}" aria-label="Descrição">`}<input data-f="qtd" type="number" step="any" min="0" value="${esc(l.qtd)}" aria-label="Quantidade"><input data-f="valor" type="number" step="0.01" min="0" value="${esc(l.valor)}" aria-label="Valor unitário"><span class="lt">${R(num(l.qtd)*num(l.valor))}</span><button type="button" data-rm="${i}" aria-label="Remover linha">×</button></div>`).join('')||(k==='equip'&&!eqs.length?'<div class="lh">Cadastre equipamentos na aba Patrimônio para usá-los aqui.</div>':'');
  }
 }
+const LSD='agenda-bastos-desl';
+function deslPadrao(){try{return JSON.parse(localStorage.getItem(LSD))||{}}catch(e){return {}}}
+function oDesl(){
+ const d=co.desl,vs=all('equip').filter(e=>e.cat==='Veículo'&&e.estado!=='baixa');
+ const f=(k,lb,st,ph)=>`<label>${lb}<input data-d="${k}" type="number" step="${st}" min="0" value="${esc(d[k]??'')}" placeholder="${ph||''}" inputmode="decimal"></label>`;
+ O('desl').innerHTML=`<div class="dg">${vs.length?`<label>Veículo<select data-d="veic"><option value="">—</option>${vs.map(v=>`<option value="${esc(v.id)}" ${v.id===d.veic?'selected':''}>${esc(v.titulo)}</option>`).join('')}</select></label>`:''}
+ ${f('km','Km ida e volta','1','0')}${f('vi','Viagens','1','1')}${f('cons','Consumo (km/l)','0.1','Ex.: 11')}${f('gas','Gasolina (R$/l)','0.01','Ex.: 6,50')}${f('fr','Km sem cobrança','1','0')}${f('tx','Cobrar por km (R$)','0.01','0')}</div><div class="dres" id="o-dres"></div>`;
+ oDres();
+}
+function oDres(){
+ const r=deslCalc(co.desl),el=O('dres');if(!el)return;
+ el.innerHTML=r.km?`<span>${r.km*r.vi} km no total</span><span>Combustível: <b>${R(r.custo)}</b>${r.litros?` (${r.litros.toFixed(1).replace('.',',')} l)`:''}</span><span>Cobrado do cliente: <b>${R(r.cli)}</b>${r.kmCob?` (${r.kmCob} km)`:''}</span>`:'';
+}
 function oSum(){
  co.titulo=O('titulo').value.trim();
  const c=calc(co);
- O('sum').innerHTML=`<div><span>Serviços</span><span>${R(c.serv)}</span></div><div><span>Equipamentos</span><span>${R(c.eq)}</span></div>
+ O('sum').innerHTML=`<div><span>Serviços</span><span>${R(c.serv)}</span></div><div><span>Equipamentos</span><span>${R(c.eq)}</span></div>${c.desl?`<div><span>Deslocamento</span><span>${R(c.desl)}</span></div>`:''}
  <div class="prop"><label for="o-desc">Desconto (R$)</label><input id="o-desc" type="number" step="0.01" min="0" value="${esc(co.desconto||0)}" data-g="desconto"></div>
  <div class="tot"><span>Total ao cliente</span><span>${R(c.total)}</span></div>
  <div class="prop"><label for="o-imp">Impostos (%)</label><input id="o-imp" type="number" step="0.1" min="0" value="${esc(co.imposto||0)}" data-g="imposto"></div>
@@ -667,6 +693,10 @@ $('#fo').addEventListener('input',e=>{
   if(t.dataset.f==='eq'){const q=byId(t.value);l.eq=t.value;l.desc=q?q.titulo:'';l.valor=q?num(q.diaria):0;oLines()}
   else{l[t.dataset.f]=t.dataset.f==='desc'?t.value:t.value;ln.querySelector('.lt').textContent=R(num(l.qtd)*num(l.valor))}
   oSumKeep();return}
+ if(t.dataset.d){const k=t.dataset.d;co.desl[k]=t.value;
+  if(k==='veic'){const pd=deslPadrao()['v_'+t.value];if(pd){Object.assign(co.desl,pd);oDesl()}}
+  const {cons,gas,fr,tx,veic}=co.desl,pd=deslPadrao();try{localStorage.setItem(LSD,JSON.stringify({...pd,cons,gas,fr,tx,veic,...(veic?{['v_'+veic]:{cons}}:{})}))}catch(e){}
+  oDres();oSumKeep();return}
  if(t.dataset.g){co[t.dataset.g]=t.value;oSumKeep();return}
  if(t.id==='o-status'){co.status=t.value;oSumKeep()}
 });
@@ -676,7 +706,7 @@ $('#fo').addEventListener('click',e=>{
  if(a){const k=a.dataset.addl;co.linhas.push({k,desc:'',qtd:1,valor:0,eq:''});oLines();oSum();const ls=O(k).querySelectorAll('.ln');ls[ls.length-1]?.querySelector('input,select')?.focus()}
  if(r){co.linhas.splice(+r.dataset.rm,1);oLines();oSum()}
 });
-function oCollect(){return {...co,titulo:O('titulo').value.trim()||'Orçamento sem nome',ws:O('ws').value,data:O('data').value,status:O('status').value,notas:O('notas').value.trim(),desconto:num(co.desconto),imposto:num(co.imposto),margem:num(co.margem),linhas:co.linhas.filter(l=>l.desc||num(l.valor)).map(l=>({...l,qtd:num(l.qtd),valor:num(l.valor)})),criado:co.criado||Date.now()}}
+function oCollect(){return {...co,titulo:O('titulo').value.trim()||'Orçamento sem nome',ws:O('ws').value,data:O('data').value,status:O('status').value,notas:O('notas').value.trim(),desl:co.desl&&num(co.desl.km)?{veic:co.desl.veic||'',km:num(co.desl.km),vi:Math.max(1,num(co.desl.vi)||1),cons:num(co.desl.cons),gas:num(co.desl.gas),fr:num(co.desl.fr),tx:num(co.desl.tx)}:null,desconto:num(co.desconto),imposto:num(co.imposto),margem:num(co.margem),linhas:co.linhas.filter(l=>l.desc||num(l.valor)).map(l=>({...l,qtd:num(l.qtd),valor:num(l.valor)})),criado:co.criado||Date.now()}}
 const closeO=()=>{$('#ov2').classList.remove('on');co=null};
 $('#fo').addEventListener('submit',e=>{e.preventDefault();const o=oCollect();closeO();put(o)});
 O('cancel').addEventListener('click',closeO);
@@ -687,7 +717,8 @@ O('copy').addEventListener('click',async()=>{
  const o=oCollect(),c=calc(o),w=wsOf(o.ws),L=k=>o.linhas.filter(l=>l.k===k);
  const tx=[`ORÇAMENTO · ${w.name}`,`Cliente / projeto: ${o.titulo}`,o.data?`Data: ${fd(o.data)}`:'','',
   L('serv').length?'Serviços':'',...L('serv').map(l=>`• ${l.desc} — ${l.qtd} × ${R(l.valor)} = ${R(l.qtd*l.valor)}`),
-  L('equip').length?'\nEquipamentos':'',...L('equip').map(l=>`• ${l.desc} — ${l.qtd} diária(s) × ${R(l.valor)} = ${R(l.qtd*l.valor)}`),'',
+  L('equip').length?'\nEquipamentos':'',...L('equip').map(l=>`• ${l.desc} — ${l.qtd} diária(s) × ${R(l.valor)} = ${R(l.qtd*l.valor)}`),
+  c.desl?`\nDeslocamento\n• ${c.dl.kmCob} km × ${R(num(o.desl.tx))} = ${R(c.desl)}`:'','',
   num(o.desconto)?`Subtotal: ${R(c.sub)}\nDesconto: − ${R(o.desconto)}`:'',`TOTAL: ${R(c.total)}`,o.notas?'\n'+o.notas:''].filter(x=>x!=='').join('\n');
  try{await navigator.clipboard.writeText(tx);toast('Proposta copiada. É só colar no WhatsApp ou e-mail.')}catch(err){O('notas').value=O('notas').value;toast('Não consegui copiar automaticamente.')}
 });
