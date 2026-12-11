@@ -114,6 +114,21 @@ h2 em{font-style:normal;color:var(--mut);font-weight:500}
 .chip{display:block;font-size:13px;line-height:1.3;padding:2px 6px;margin-bottom:2px;border-radius:4px;background:var(--ink);color:var(--bg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;width:100%;text-align:left}
 .chip.lt{background:var(--hov);color:var(--ink)}
 .chip.fd{opacity:.45;text-decoration:line-through}
+/* cores: fundo pela pessoa, faixa pelo tipo */
+:root{--c-rayanne:#EE7942;--c-jean:#00CED1;--c-bcm:#111;--c-pessoal:#00FF7F;--t-evento:#FFB90F;--t-tarefa:#838B8B;--t-lembrete:#CAE1FF;--t-meta:#FFFF00}
+.chip.w-rayanne,.ev.w-rayanne{background:var(--c-rayanne);color:#111}
+.chip.w-jean,.ev.w-jean{background:var(--c-jean);color:#111}
+.chip.w-bcm,.ev.w-bcm{background:var(--c-bcm);color:#fff;border-color:#444}
+.chip.w-pessoal,.ev.w-pessoal{background:var(--c-pessoal);color:#111}
+.ev[class*=" w-"] small{color:inherit;opacity:.8;flex-wrap:wrap;overflow-wrap:anywhere}.flt [data-hide=rayanne]{box-shadow:inset 0 -4px 0 var(--c-rayanne)}.flt [data-hide=jean]{box-shadow:inset 0 -4px 0 var(--c-jean)}.flt [data-hide=bcm]{box-shadow:inset 0 -4px 0 var(--c-bcm)}.flt [data-hide=pessoal]{box-shadow:inset 0 -4px 0 var(--c-pessoal)}
+.chip[class*=" t-"]{border-left:5px solid transparent;padding-left:5px}
+.chip.t-evento,.ev.t-evento{border-left-color:var(--t-evento)}.chip.t-tarefa,.ev.t-tarefa{border-left-color:var(--t-tarefa)}.chip.t-lembrete,.ev.t-lembrete{border-left-color:var(--t-lembrete)}
+.ev[class*=" t-"]{border-left-width:6px}
+.tag.ty{color:#111;font-weight:500}.tag.t-evento{background:var(--t-evento)}.tag.t-tarefa{background:var(--t-tarefa);color:#fff}.tag.t-lembrete{background:var(--t-lembrete)}.tag.t-meta{background:var(--t-meta)}
+.row.w-rayanne{box-shadow:inset 4px 0 0 var(--c-rayanne)}.row.w-jean{box-shadow:inset 4px 0 0 var(--c-jean)}.row.w-bcm{box-shadow:inset 4px 0 0 var(--c-bcm)}.row.w-pessoal{box-shadow:inset 4px 0 0 var(--c-pessoal)}
+.card{border-left:5px solid var(--t-tarefa)!important}.goal{border-top:6px solid var(--t-meta)!important}
+.lgd{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:13px;color:var(--mut)}.lgd span{display:inline-flex;align-items:center;gap:5px}.lgd i{width:14px;height:14px;border-radius:3px;display:inline-block;border:1px solid var(--line)}
+
 .more{font-size:13px;color:var(--mut);padding:0 6px}
 /* quadro */
 .board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
@@ -411,14 +426,14 @@ function row(i,o={}){
  const ck=i.tipo==='tarefa'||i.tipo==='lembrete';
  const late=ck&&!done(i)&&i.data&&i.data<today();
  const eq=(i.equip||[]).length,cf=(i.conf||[]).filter(x=>(i.equip||[]).includes(x)).length,rt=(i.ret||[]).filter(x=>(i.equip||[]).includes(x)).length;
- return `<div class="row${done(i)?' done':''}" data-id="${esc(i.id)}">
+ return `<div class="row${done(i)?' done':''}${AG.includes(i.tipo)?' w-'+esc(i.ws):''}" data-id="${esc(i.id)}">
   ${ck?`<button class="ck${done(i)?' on':''}" data-ck="${esc(i.id)}"${i.rep&&i.dia?` data-dia="${esc(i.dia)}"`:''} aria-label="Concluir"></button>`:bd(i)}
   ${o.time!==false?`<span class="tm">${esc(i.hora||'')}</span>`:''}
   <span class="t">${esc(i.titulo)}${i.local?` <span class="pill">· ${esc(i.local)}</span>`:''}${i.tipo==='lembrete'&&i.rep?` <span class="pill">· ${i.rep==='semanal'?'toda semana':'todo mês'}</span>`:''}</span>
   ${late?`<span class="tag late">atrasado</span>`:''}
   ${eq?`<span class="tag${cf<eq||rt<eq?'':' k'}" title="Equipamentos conferidos na ida e na volta">ida ${cf}/${eq} · volta ${rt}/${eq}</span>`:''}
   ${o.date&&i.data?`<span class="tag">${esc(fmt(i.dia||i.data))}</span>`:''}
-  <span class="tag">${TN[i.tipo]}</span>
+  <span class="tag ty t-${i.tipo}">${TN[i.tipo]}</span>
   ${ck&&S.ws==='geral'?bd(i):''}
  </div>`;
 }
@@ -427,6 +442,7 @@ const figs=a=>`<div class="figs">${a.map(([l,v,c])=>`<div><span>${l}</span><stro
 const monthNav=(d,k)=>`<div class="mhead"><strong>${MES[d.getMonth()][0].toUpperCase()+MES[d.getMonth()].slice(1)} ${d.getFullYear()}</strong><button class="ghost" data-mv="${k}" data-v="-1" aria-label="Mês anterior">‹</button><button class="ghost" data-mv="${k}" data-v="0">Hoje</button><button class="ghost" data-mv="${k}" data-v="1" aria-label="Próximo mês">›</button></div>`;
 const navh=(title,k,modos)=>`<div class="mhead"><strong>${title[0].toUpperCase()+title.slice(1)}</strong>${modos}<button class="ghost" data-mv="${k}" data-v="-1" aria-label="Anterior">‹</button><button class="ghost" data-mv="${k}" data-v="0">Hoje</button><button class="ghost" data-mv="${k}" data-v="1" aria-label="Próximo">›</button></div>`;
 const bcmCta=()=>S.ws==='bcm'?`<div class="cta"><p><strong>Nova igreja?</strong> Crie o acompanhamento de 30 dias de uma vez: os 4 encontros semanais na agenda, os lembretes de cobrança e o orçamento com os valores do Método Bastos.</p><button class="btn" data-acomp="1">+ Acompanhamento de igreja</button></div>`:'';
+const lgd=()=>`<div class="lgd">${WS.slice(1).map(w=>`<span><i style="background:var(--c-${w.id})"></i>${esc(w.name)}</span>`).join('')}</div><div class="lgd">${[['evento','Compromisso'],['tarefa','Tarefa'],['lembrete','Lembrete'],['meta','Meta']].map(([t,n])=>`<span><i style="background:var(--t-${t})"></i>${n}</span>`).join('')}<span>Fundo: de quem é · faixa à esquerda: o tipo · clique num dia para marcar algo</span></div>`;
 const AG_V={
 mes(modos){
  const m=S.mes,first=new Date(m.getFullYear(),m.getMonth(),1),start=add(first,-first.getDay());
@@ -434,14 +450,14 @@ mes(modos){
  let cells=DW.map(d=>`<div class="wd">${d}</div>`).join('');
  for(let k=0;k<42;k++){
   const d=add(start,k),s=iso(d),di=its.filter(i=>i.dia===s);
-  cells+=`<div data-day="${s}" class="${d.getMonth()!==m.getMonth()?'out':''}${s===t?' td':''}"><span class="n">${d.getDate()}</span>${di.slice(0,3).map(i=>`<button class="chip${i.tipo!=='evento'?' lt':''}${done(i)?' fd':''}" data-id="${esc(i.id)}">${S.ws==='geral'?av(wsOf(i.ws)):''}${i.hora?esc(i.hora)+' ':''}${esc(i.titulo)}</button>`).join('')}${di.length>3?`<div class="more">+${di.length-3}</div>`:''}</div>`;
+  cells+=`<div data-day="${s}" class="${d.getMonth()!==m.getMonth()?'out':''}${s===t?' td':''}"><span class="n">${d.getDate()}</span>${di.slice(0,3).map(i=>`<button class="chip${i.tipo!=='evento'?' lt':''}${done(i)?' fd':''} w-${esc(i.ws)} t-${i.tipo}" data-id="${esc(i.id)}">${S.ws==='geral'?av(wsOf(i.ws)):''}${i.hora?esc(i.hora)+' ':''}${esc(i.titulo)}</button>`).join('')}${di.length>3?`<div class="more">+${di.length-3}</div>`:''}</div>`;
  }
- return navh(MES[m.getMonth()]+' '+m.getFullYear(),'mes',modos)+`<div class="cal">${cells}</div><p class="pill" style="margin-top:8px">Preto: compromissos · cinza: tarefas e lembretes${S.ws==='geral'?' · a foto indica de quem é':''}. Clique num dia para marcar algo.</p>`;
+ return navh(MES[m.getMonth()]+' '+m.getFullYear(),'mes',modos)+`<div class="cal">${cells}</div>`+lgd();
 },
 semana(modos){
  const st=add(S.sem,-S.sem.getDay()),en=add(st,6),t=today(),its=occ(vis(AG),iso(st),iso(en));
  const tit=st.getMonth()===en.getMonth()?`${st.getDate()} a ${en.getDate()} de ${MES[en.getMonth()]}`:`${st.getDate()} ${MES[st.getMonth()].slice(0,3)} a ${en.getDate()} ${MES[en.getMonth()].slice(0,3)}`;
- return navh(tit,'sem',modos)+`<div class="week">${[...Array(7)].map((_,k)=>{const d=add(st,k),s=iso(d),di=its.filter(i=>i.dia===s);return `<div class="wk${s===t?' td':''}" data-day="${s}"><b>${DW[k]} ${d.getDate()}</b>${di.map(i=>{const w=wsOf(i.ws);return `<button class="ev${i.tipo!=='evento'?' lt':''}${done(i)?' fd':''}" data-id="${esc(i.id)}"><small>${S.ws==='geral'?av(w)+esc(w.name.split(' ')[0]==='Bastos'?'Bastos':w.name.split(' ')[0])+' · ':''}${esc(i.hora||TN[i.tipo])}${i.fim?'–'+esc(i.fim):''}</small>${esc(i.titulo)}${i.local?`<small>${esc(i.local)}</small>`:''}</button>`}).join('')}</div>`}).join('')}</div>`;
+ return navh(tit,'sem',modos)+`<div class="week">${[...Array(7)].map((_,k)=>{const d=add(st,k),s=iso(d),di=its.filter(i=>i.dia===s);return `<div class="wk${s===t?' td':''}" data-day="${s}"><b>${DW[k]} ${d.getDate()}</b>${di.map(i=>{const w=wsOf(i.ws);return `<button class="ev${i.tipo!=='evento'?' lt':''}${done(i)?' fd':''} w-${esc(i.ws)} t-${i.tipo}" data-id="${esc(i.id)}"><small>${S.ws==='geral'?av(w)+esc(w.name.split(' ')[0]==='Bastos'?'Bastos':w.name.split(' ')[0])+' · ':''}${esc(i.hora||TN[i.tipo])}${i.fim?'–'+esc(i.fim):''}</small>${esc(i.titulo)}${i.local?`<small>${esc(i.local)}</small>`:''}</button>`}).join('')}</div>`}).join('')}</div>`+lgd();
 },
 lista(modos){
  const t=today(),its=occ(vis(AG),t,iso(add(new Date(),60))),sem=vis(AG).filter(i=>!i.data);
