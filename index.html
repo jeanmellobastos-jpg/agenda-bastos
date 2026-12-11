@@ -167,7 +167,10 @@ textarea{min-height:80px;resize:vertical;margin-top:6px}
 .fbtn .del:hover{background:var(--hov)}
 .eqbox{border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:4px 0 10px;max-height:260px;overflow-y:auto}
 .eqbox h4{margin:4px 0;font-size:14px;display:flex;justify-content:space-between;gap:8px}
-.eq{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:15px}
+.eq{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:15px}
+.eqn{display:flex;gap:10px;align-items:center;cursor:pointer;min-width:0}
+.ck2{display:flex;gap:12px}.ck2 .chk{min-height:36px;font-size:14px;cursor:pointer}
+.eq.sel{background:var(--hov);margin:0 -8px;padding:6px 8px;border-radius:6px}
 .eq small{display:block;color:var(--mut);font-size:13px}
 .eq .warn{color:var(--red)}
 /* orçamento */
@@ -405,13 +408,13 @@ const bd=i=>av(wsOf(i.ws));
 function row(i,o={}){
  const ck=i.tipo==='tarefa'||i.tipo==='lembrete';
  const late=ck&&!done(i)&&i.data&&i.data<today();
- const eq=(i.equip||[]).length,cf=(i.conf||[]).filter(x=>(i.equip||[]).includes(x)).length;
+ const eq=(i.equip||[]).length,cf=(i.conf||[]).filter(x=>(i.equip||[]).includes(x)).length,rt=(i.ret||[]).filter(x=>(i.equip||[]).includes(x)).length;
  return `<div class="row${done(i)?' done':''}" data-id="${esc(i.id)}">
   ${ck?`<button class="ck${done(i)?' on':''}" data-ck="${esc(i.id)}"${i.rep&&i.dia?` data-dia="${esc(i.dia)}"`:''} aria-label="Concluir"></button>`:bd(i)}
   ${o.time!==false?`<span class="tm">${esc(i.hora||'')}</span>`:''}
   <span class="t">${esc(i.titulo)}${i.local?` <span class="pill">· ${esc(i.local)}</span>`:''}${i.tipo==='lembrete'&&i.rep?` <span class="pill">· ${i.rep==='semanal'?'toda semana':'todo mês'}</span>`:''}</span>
   ${late?`<span class="tag late">atrasado</span>`:''}
-  ${eq?`<span class="tag${cf<eq?'':' k'}">${cf}/${eq} equip.</span>`:''}
+  ${eq?`<span class="tag${cf<eq||rt<eq?'':' k'}" title="Equipamentos conferidos na ida e na volta">ida ${cf}/${eq} · volta ${rt}/${eq}</span>`:''}
   ${o.date&&i.data?`<span class="tag">${esc(fmt(i.dia||i.data))}</span>`:''}
   <span class="tag">${TN[i.tipo]}</span>
   ${ck&&S.ws==='geral'?bd(i):''}
@@ -593,14 +596,17 @@ function setTipo(t){
 }
 function eqBox(){
  const eqs=all('equip').filter(e=>e.estado!=='baixa').sort((x,y)=>(x.cat||'').localeCompare(y.cat||'')||x.titulo.localeCompare(y.titulo));
- const sel=cur.equip||[],conf=cur.conf||[],dia=F('data').value;
+ const sel=cur.equip||[],conf=cur.conf||[],ret=cur.ret||[],dia=F('data').value;
+ eqs.sort((x,y)=>sel.includes(y.id)-sel.includes(x.id));
+ const nI=conf.filter(x=>sel.includes(x)).length,nV=ret.filter(x=>sel.includes(x)).length;
  const busy=id=>dia?occ(all('evento').filter(e=>e.id!==cur.id&&(e.equip||[]).includes(id)),dia,dia).map(e=>e.titulo):[];
- F('eqbox').innerHTML=`<h4><span>Equipamentos (${sel.length} selecionados · ${conf.filter(x=>sel.includes(x)).length} conferidos)</span></h4>`+
- (eqs.length?eqs.map(e=>{const b=busy(e.id),on=sel.includes(e.id);return `<label class="eq"><input type="checkbox" data-eqs="${esc(e.id)}" ${on?'checked':''} aria-label="Levar ${esc(e.titulo)}" style="width:20px;height:20px;accent-color:var(--ink)"><span>${esc(e.titulo)}<small>${esc(e.cat||'')}${e.estado==='manut'?' · <span class="warn">em manutenção</span>':''}${b.length?` · <span class="warn">também em: ${esc(b.join(', '))}</span>`:''}</small></span>${on?`<span class="chk"><input type="checkbox" data-conf="${esc(e.id)}" ${conf.includes(e.id)?'checked':''}> Conferido</span>`:'<span></span>'}</label>`}).join('')
+ F('eqbox').innerHTML=`<h4><span>Equipamentos (${sel.length} selecionados${sel.length?` · ida ${nI}/${sel.length} · volta ${nV}/${sel.length}`:''})</span></h4>${sel.length?'<div class="lh">Marque <b>Ida</b> em cada item ao separar para sair, e <b>Volta</b> ao guardar antes de ir embora.</div>':''}`+
+ (eqs.length?eqs.map(e=>{const b=busy(e.id),on=sel.includes(e.id);return `<div class="eq${on?' sel':''}"><label class="eqn"><input type="checkbox" data-eqs="${esc(e.id)}" ${on?'checked':''} aria-label="Levar ${esc(e.titulo)}" style="width:20px;height:20px;accent-color:var(--ink);flex:none"><span>${esc(e.titulo)}<small>${esc(e.cat||'')}${e.estado==='manut'?' · <span class="warn">em manutenção</span>':''}${b.length?` · <span class="warn">também em: ${esc(b.join(', '))}</span>`:''}</small></span></label>${on?`<span class="ck2"><label class="chk"><input type="checkbox" data-conf="${esc(e.id)}" ${conf.includes(e.id)?'checked':''}> Ida</label><label class="chk"><input type="checkbox" data-ret="${esc(e.id)}" ${ret.includes(e.id)?'checked':''}> Volta</label></span>`:'<span></span>'}</div>`}).join('')
  :`<div class="empty">Nenhum equipamento no patrimônio ainda. Cadastre na aba Patrimônio.</div>`);
 }
 F('eqbox').addEventListener('change',e=>{
- const s=e.target.dataset.eqs,c=e.target.dataset.conf;
+ const s=e.target.dataset.eqs,c=e.target.dataset.conf,v=e.target.dataset.ret;
+ if(v){cur.ret=e.target.checked?[...new Set([...(cur.ret||[]),v])]:(cur.ret||[]).filter(x=>x!==v);eqBox()}
  if(s){cur.equip=e.target.checked?[...new Set([...(cur.equip||[]),s])]:(cur.equip||[]).filter(x=>x!==s);eqBox()}
  if(c){cur.conf=e.target.checked?[...new Set([...(cur.conf||[]),c])]:(cur.conf||[]).filter(x=>x!==c);eqBox()}
 });
@@ -625,7 +631,7 @@ function novo(tipo,extra){
 const close=()=>{$('#ov').classList.remove('on');cur=null};
 function collect(){
  const t=cur.tipo,it={id:cur.id,tipo:t,titulo:F('titulo').value.trim()||'Sem título',ws:F('ws').value,data:F('data').value,notas:F('notas').value.trim(),criado:cur.criado||Date.now()};
- if(t==='evento')Object.assign(it,{hora:F('hora').value,fim:F('fim').value,local:F('local').value.trim(),rep:F('rep').value,equip:cur.equip||[],conf:(cur.conf||[]).filter(x=>(cur.equip||[]).includes(x))});
+ if(t==='evento')Object.assign(it,{hora:F('hora').value,fim:F('fim').value,local:F('local').value.trim(),rep:F('rep').value,equip:cur.equip||[],conf:(cur.conf||[]).filter(x=>(cur.equip||[]).includes(x)),ret:(cur.ret||[]).filter(x=>(cur.equip||[]).includes(x))});
  if(t==='lembrete')Object.assign(it,{hora:F('hora').value,status:cur.status==='feito'?'feito':'afazer',rep:F('rep').value,ate:F('rep').value?F('ate').value:'',feitos:cur.feitos||[]});
  if(t==='tarefa')Object.assign(it,{status:F('status').value,prio:F('prio').value});
  if(t==='meta')Object.assign(it,{atual:num(F('atual').value),alvo:num(F('alvo').value),un:F('un').value.trim()});
