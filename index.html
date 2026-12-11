@@ -126,7 +126,19 @@ h2 em{font-style:normal;color:var(--mut);font-weight:500}
 .ev[class*=" t-"]{border-left-width:6px}
 .tag.ty{color:#111;font-weight:500}.tag.t-evento{background:var(--t-evento)}.tag.t-tarefa{background:var(--t-tarefa);color:#fff}.tag.t-lembrete{background:var(--t-lembrete)}.tag.t-meta{background:var(--t-meta)}
 .row.w-rayanne{box-shadow:inset 4px 0 0 var(--c-rayanne)}.row.w-jean{box-shadow:inset 4px 0 0 var(--c-jean)}.row.w-bcm{box-shadow:inset 4px 0 0 var(--c-bcm)}.row.w-pessoal{box-shadow:inset 4px 0 0 var(--c-pessoal)}
-.card{border-left:5px solid var(--t-tarefa)!important}.goal{border-top:6px solid var(--t-meta)!important}
+.card{border-left:5px solid var(--t-tarefa)!important}
+.rotf{display:grid;gap:6px;margin-top:8px}.rotf label{font-size:14px;color:var(--mut)}.rh{display:flex;justify-content:space-between;align-items:center}
+#f-texto{min-height:260px;font-size:16px;line-height:1.5}#f-refs{min-height:70px}
+.reflinks{display:flex;flex-direction:column;gap:4px;font-size:14px}.reflinks a{color:var(--ink);overflow-wrap:anywhere}
+.rots{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.rot{border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--card);cursor:pointer;display:flex;flex-direction:column;gap:8px}
+.rot h3{margin:0;font-size:16px}.rot p{margin:0;color:var(--mut);font-size:14px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
+.rot .meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--mut)}
+.rot.w-rayanne{border-top:5px solid var(--c-rayanne)}.rot.w-jean{border-top:5px solid var(--c-jean)}.rot.w-bcm{border-top:5px solid var(--c-bcm)}.rot.w-pessoal{border-top:5px solid var(--c-pessoal)}
+.st-aprovado{background:#d6f5d6!important;color:#111!important}.st-gravado{background:var(--ink)!important;color:var(--bg)!important}.st-postado{background:#bbb!important;color:#111!important}
+.ler{position:fixed;inset:0;background:#000;color:#fff;z-index:20;display:none;overflow:auto;padding:24px 6vw 40vh}.ler.on{display:block}
+.ler .lbar{position:sticky;top:0;display:flex;gap:8px;justify-content:flex-end;padding-bottom:12px}.ler .lbar .ghost{color:#fff;border-color:#555;background:#111}
+.ler h2{font-size:20px;color:#aaa;margin:0 0 16px}#ler-b{white-space:pre-wrap;font-size:var(--lfs,34px);line-height:1.45;max-width:1100px}.goal{border-top:6px solid var(--t-meta)!important}
 .lgd{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:13px;color:var(--mut)}.lgd span{display:inline-flex;align-items:center;gap:5px}.lgd i{width:14px;height:14px;border-radius:3px;display:inline-block;border:1px solid var(--line)}
 
 .more{font-size:13px;color:var(--mut);padding:0 6px}
@@ -269,7 +281,8 @@ textarea{min-height:80px;resize:vertical;margin-top:6px}
  <div class="prop"><label for="f-ws">Empresa</label><select id="f-ws"></select></div>
  <div class="prop" data-for="lanc"><label for="f-nat">Tipo</label><select id="f-nat"><option value="entrada">Receita (entrada)</option><option value="saida">Despesa (saída)</option><option value="investimento">Investimento</option></select></div>
  <div class="prop" data-for="equip"><label for="f-cat">Categoria</label><select id="f-cat"></select></div>
- <div class="prop" data-for="evento tarefa lembrete meta equip lanc"><label for="f-data" id="l-data">Data</label><input id="f-data" type="date"></div>
+ <div class="prop" data-for="roteiro"><label for="f-ev">Gravação</label><select id="f-ev"></select></div>
+ <div class="prop" data-for="evento tarefa lembrete meta equip lanc roteiro"><label for="f-data" id="l-data">Data</label><input id="f-data" type="date"></div>
  <div class="prop" data-for="evento lembrete"><label for="f-hora">Horário</label><div class="two"><input id="f-hora" type="time" aria-label="Início"><input id="f-fim" type="time" aria-label="Fim" data-for="evento"></div></div>
  <div class="prop" data-for="evento"><label for="f-local">Local</label><input id="f-local" placeholder="Ex.: estúdio, igreja, online"></div>
  <div class="prop" data-for="tarefa"><label for="f-status">Status</label><select id="f-status"><option value="afazer">A fazer</option><option value="fazendo">Fazendo</option><option value="feito">Feito</option></select></div>
@@ -284,12 +297,17 @@ textarea{min-height:80px;resize:vertical;margin-top:6px}
  <div class="prop" data-for="evento lanc lembrete"><label for="f-rep">Repetir</label><select id="f-rep"><option value="">Não repete</option><option value="semanal">Toda semana</option><option value="mensal">Todo mês</option></select></div>
  <div class="prop" data-for="lanc lembrete"><label for="f-ate">Repete até</label><input id="f-ate" type="date" aria-label="Repete até (deixe vazio se não tem fim)"></div>
  <div data-for="evento"><div class="eqbox" id="f-eqbox"></div></div>
+ <div data-for="evento"><div class="eqbox" id="f-rotbox"></div></div>
+ <div class="prop" data-for="roteiro"><label for="f-rst">Status</label><select id="f-rst"><option value="ideia">Ideia</option><option value="escrevendo">Escrevendo</option><option value="aprovado">Aprovado pelo cliente</option><option value="gravado">Gravado</option><option value="postado">Postado</option></select></div>
+ <div data-for="roteiro" class="rotf"><div class="rh"><label for="f-texto">Roteiro</label><button type="button" class="ghost sm" id="f-ler">Ler em tela cheia</button></div><textarea id="f-texto" placeholder="Gancho (primeiros 3 segundos)…&#10;&#10;Cena 1 —&#10;Fala:&#10;&#10;Cena 2 —&#10;&#10;Chamada final (CTA):"></textarea>
+ <label for="f-refs">Vídeos de referência <small>(um link por linha)</small></label><textarea id="f-refs" class="refs" placeholder="https://www.instagram.com/reel/…&#10;https://www.tiktok.com/…"></textarea><div id="f-reflinks" class="reflinks"></div></div>
  <textarea id="f-notas" placeholder="Anotações, briefing, links, contatos…" aria-label="Anotações"></textarea>
  <div class="fbtn"><button type="button" class="del" id="f-del">Excluir</button><button type="button" class="ghost" id="f-orc" data-for="evento">Gerar orçamento</button><button type="button" class="ghost" id="f-cancel">Cancelar</button><button class="btn" type="submit">Salvar</button></div>
 </form>
 </div>
 <datalist id="cats"><option value="Serviços"><option value="Publicidade / publi"><option value="Treinamento"><option value="Combustível"><option value="Alimentação"><option value="Assistente / freelancer"><option value="Software e assinaturas"><option value="Manutenção"><option value="Equipamentos"><option value="Impostos"><option value="Marketing"><option value="Salário"><option value="Criação de conteúdo"><option value="Moradia"><option value="Mercado"><option value="Contas da casa"><option value="Transporte"><option value="Saúde"><option value="Educação"><option value="Lazer"><option value="Dízimo e ofertas"><option value="Cartão de crédito"><option value="Roupas"><option value="Outros"></datalist>
 
+<div class="ler" id="ler" role="dialog" aria-label="Roteiro em tela cheia"><div class="lbar"><button type="button" class="ghost sm" data-fs="-1" aria-label="Diminuir letra">A−</button><button type="button" class="ghost sm" data-fs="1" aria-label="Aumentar letra">A+</button><button type="button" class="btn" id="ler-x">Fechar</button></div><h2 id="ler-t"></h2><div id="ler-b"></div></div>
 <div class="ov" id="ov2">
 <form id="fo" autocomplete="off">
  <input id="o-titulo" class="tt" placeholder="Cliente ou projeto" aria-label="Cliente ou projeto">
@@ -333,12 +351,14 @@ const WS=[
  {id:'jean',name:'Jean Bastos',sub:'Videomaker e fotógrafo · ensaios, eventos, edições e entregas',l:'J',img:'logos/jean.jpg'},
  {id:'bcm',name:'Bastos Creative Media',sub:'Treinamento de equipes de mídia para igrejas · Método Bastos · acompanhamento de 30 dias',l:'B',img:'logos/bcm.png'},
  {id:'pessoal',name:'Pessoal',sub:'A agenda pessoal e da família',l:'P',img:'logos/pessoal.jpg'}];
-const VIEWS=[['agenda','Agenda'],['resumo','Resumo'],['tarefas','Tarefas'],['metas','Metas'],['lembretes','Lembretes'],['patrimonio','Patrimônio'],['orcamentos','Orçamentos'],['financeiro','Financeiro']];
+const VIEWS=[['agenda','Agenda'],['resumo','Resumo'],['tarefas','Tarefas'],['roteiros','Roteiros'],['metas','Metas'],['lembretes','Lembretes'],['patrimonio','Patrimônio'],['orcamentos','Orçamentos'],['financeiro','Financeiro']];
 const OLDV={painel:'resumo',calendario:'agenda'};
 const ENC=['Equipe','Domingo','Conteúdo','Revisão'];
 let MODELOS={};
 const TIPOS=[['evento','Compromisso'],['tarefa','Tarefa'],['lembrete','Lembrete'],['meta','Meta']];
-const TN={evento:'Compromisso',tarefa:'Tarefa',lembrete:'Lembrete',meta:'Meta',equip:'Equipamento',lanc:'Lançamento',orc:'Orçamento',conta:'Conta fixa'};
+const TN={evento:'Compromisso',tarefa:'Tarefa',lembrete:'Lembrete',meta:'Meta',equip:'Equipamento',lanc:'Lançamento',orc:'Orçamento',conta:'Conta fixa',roteiro:'Roteiro'};
+const RST=[['ideia','Ideia'],['escrevendo','Escrevendo'],['aprovado','Aprovado'],['gravado','Gravado'],['postado','Postado']];
+const rotsDe=id=>S.items.filter(r=>r.tipo==='roteiro'&&r.ev===id);
 const ST={afazer:'A fazer',fazendo:'Fazendo',feito:'Feito'};
 const OS={rascunho:'Rascunho',enviado:'Enviado',aprovado:'Aprovado',recusado:'Recusado'};
 const CATS=['Câmera','Lente','Áudio','Iluminação','Drone','Estabilizador','Tripé / suporte','Computador','Armazenamento','Acessório','Veículo','Outro'];
@@ -394,7 +414,7 @@ function vis(tipos){
  let a=S.items.filter(i=>tipos.includes(i.tipo));
  if(S.ws!=='geral')a=a.filter(i=>i.ws===S.ws);
  else if(S.hide.length)a=a.filter(i=>!S.hide.includes(i.ws));
- if(S.q)a=a.filter(i=>[i.titulo,i.notas,i.local,i.cat,i.serie].join(' ').toLowerCase().includes(S.q));
+ if(S.q)a=a.filter(i=>[i.titulo,i.notas,i.local,i.cat,i.serie,i.texto,i.refs].join(' ').toLowerCase().includes(S.q));
  return a;
 }
 const done=i=>i.tipo==='lembrete'&&i.rep?(i.feitos||[]).includes(i.dia||''):i.status==='feito';
@@ -430,7 +450,7 @@ function row(i,o={}){
   ${ck?`<button class="ck${done(i)?' on':''}" data-ck="${esc(i.id)}"${i.rep&&i.dia?` data-dia="${esc(i.dia)}"`:''} aria-label="Concluir"></button>`:bd(i)}
   ${o.time!==false?`<span class="tm">${esc(i.hora||'')}</span>`:''}
   <span class="t">${esc(i.titulo)}${i.local?` <span class="pill">· ${esc(i.local)}</span>`:''}${i.tipo==='lembrete'&&i.rep?` <span class="pill">· ${i.rep==='semanal'?'toda semana':'todo mês'}</span>`:''}</span>
-  ${late?`<span class="tag late">atrasado</span>`:''}
+  ${late?`<span class="tag late">atrasado</span>`:''}${i.tipo==='evento'&&rotsDe(i.id).length?`<span class="tag">📝 roteiro</span>`:''}
   ${eq?`<span class="tag${cf<eq||rt<eq?'':' k'}" title="Equipamentos conferidos na ida e na volta">ida ${cf}/${eq} · volta ${rt}/${eq}</span>`:''}
   ${o.date&&i.data?`<span class="tag">${esc(fmt(i.dia||i.data))}</span>`:''}
   <span class="tag ty t-${i.tipo}">${TN[i.tipo]}</span>
@@ -525,6 +545,15 @@ tarefas(){
  ${l.map(i=>{const late=k!=='feito'&&i.data&&i.data<today();return `<div class="card" draggable="true" data-id="${esc(i.id)}"><p>${esc(i.titulo)}</p><div class="meta">${bd(i)}${esc(wsOf(i.ws).name)}${i.data?` · <span class="${late?'late':''}">${esc(fmt(i.data))}</span>`:''}${i.prio==='alta'?' · <span class="alta">Alta</span>':''}</div></div>`}).join('')}
  <button class="ghost" style="width:100%;border-style:dashed" data-new="tarefa" data-st="${k}">+ Nova</button></div>`}).join('')}</div>`;
 },
+roteiros(){
+ const a=vis(['roteiro']),t=today(),fim=r=>r.rst==='gravado'||r.rst==='postado';
+ const card=r=>{const e=byId(r.ev),w=wsOf(r.ws),n=links(r.refs).length,st=(RST.find(x=>x[0]===r.rst)||RST[0]);return `<div class="rot w-${esc(r.ws)}" data-id="${esc(r.id)}"><h3>${esc(r.titulo)}</h3><div class="meta">${av(w)}<span class="tag st-${st[0]}">${st[1]}</span>${r.data?`<span class="tag${!fim(r)&&r.data<t?' late':''}">🎬 ${esc(fmt(r.data))}</span>`:''}${n?`<span class="tag">▶ ${n} ref.</span>`:''}</div>${r.texto?`<p>${esc(r.texto.slice(0,240))}</p>`:'<p>Roteiro ainda vazio.</p>'}${e?`<div class="meta">Gravação: ${esc(e.titulo)}${e.hora?' · '+esc(e.hora):''}</div>`:''}</div>`};
+ const prox=a.filter(r=>!fim(r)&&r.data).sort((x,y)=>x.data.localeCompare(y.data)),sem=a.filter(r=>!fim(r)&&!r.data),ok=a.filter(fim).sort((x,y)=>(y.data||'').localeCompare(x.data||''));
+ if(!a.length)return `<div class="hero-empty"><strong>Nenhum roteiro ainda</strong><br>Escreva o roteiro, cole os vídeos de referência e ligue ao dia da gravação. No dia, abra em tela cheia para ler.<br><button class="btn" data-new="roteiro">+ Novo roteiro</button></div>`;
+ return `<div class="sec"><h2>Próximas gravações <em>${prox.length}</em><button class="ghost sm" data-new="roteiro">+ Novo roteiro</button></h2>${prox.length?`<div class="rots">${prox.map(card).join('')}</div>`:'<div class="empty">Nenhum roteiro com data marcada.</div>'}</div>
+ ${sem.length?`<div class="sec"><h2>Sem data <em>${sem.length}</em></h2><div class="rots">${sem.map(card).join('')}</div></div>`:''}
+ ${ok.length?`<div class="sec"><h2>Gravados e postados <em>${ok.length}</em></h2><div class="rots">${ok.map(card).join('')}</div></div>`:''}`;
+},
 metas(){
  const a=vis(['meta']);
  if(!a.length)return `<div class="hero-empty"><strong>Nenhuma meta ainda</strong><br>Ex.: 20 publis fechadas no semestre, 12 igrejas treinadas, 50 ensaios no ano.<br><button class="btn" data-new="meta">+ Nova meta</button></div>`;
@@ -609,12 +638,14 @@ function setTipo(t){
  F('tipo').style.display=agenda?'':'none';
  F('tipo').innerHTML=TIPOS.map(([k,n])=>`<button type="button" class="${k===t?'on':''}" data-tipo="${k}">${n}</button>`).join('');
  document.querySelectorAll('#frm [data-for]').forEach(e=>e.style.display=e.dataset.for.split(' ').includes(t)?'':'none');
- $('#l-data').textContent={meta:'Prazo',equip:'Data da compra'}[t]||'Data';
+ $('#l-data').textContent={meta:'Prazo',equip:'Data da compra',roteiro:'Dia da gravação'}[t]||'Data';
  $('#l-valor').textContent=t==='equip'?'Valor de compra (R$)':'Valor (R$)';
- F('titulo').placeholder={equip:'Nome do equipamento',lanc:'Descrição do lançamento'}[t]||'Sem título';
+ F('titulo').placeholder={equip:'Nome do equipamento',lanc:'Descrição do lançamento',roteiro:'Nome do vídeo (ex.: Gragel’s · receita de Natal)'}[t]||'Sem título';
+ F('notas').placeholder=t==='roteiro'?'Observações: figurino, locação, produtos, legenda, hashtags…':'Anotações, briefing, links, contatos…';
+ if(t==='roteiro')refLinks();
  $('#w-inv').style.display=t==='equip'&&!byId(cur.id)?'':'none';
  F('rep').querySelector('[value=semanal]').hidden=t==='lanc';if(t==='lanc'&&F('rep').value==='semanal')F('rep').value='mensal';
- if(t==='evento')eqBox();
+ if(t==='evento'){eqBox();rotBox()}
 }
 function eqBox(){
  const eqs=all('equip').filter(e=>e.estado!=='baixa').sort((x,y)=>(x.cat||'').localeCompare(y.cat||'')||x.titulo.localeCompare(y.titulo));
@@ -633,22 +664,47 @@ F('eqbox').addEventListener('change',e=>{
  if(c){cur.conf=e.target.checked?[...new Set([...(cur.conf||[]),c])]:(cur.conf||[]).filter(x=>x!==c);eqBox()}
 });
 F('data').addEventListener('change',()=>{if(cur&&cur.tipo==='evento')eqBox()});
+const links=t=>(t||'').split(/\s+/).filter(x=>/^https?:\/\//i.test(x));
+function refLinks(){const l=links(F('refs').value);F('reflinks').innerHTML=l.map((u,k)=>`<a href="${esc(u)}" target="_blank" rel="noopener">▶ Referência ${k+1} · ${esc(u.replace(/^https?:\/\/(www\.)?/,'').slice(0,60))}</a>`).join('')}
+F('refs').addEventListener('input',refLinks);
+function evOpts(){
+ const ws=F('ws').value,lim=iso(add(new Date(),-60));
+ const evs=all('evento').filter(e=>e.ws===ws&&!e.rep&&(e.data||'')>=lim||e.id===cur.ev).sort((a,b)=>(a.data||'').localeCompare(b.data||''));
+ F('ev').innerHTML='<option value="">Nenhuma (só o roteiro)</option>'+evs.map(e=>`<option value="${esc(e.id)}">${esc(fmt(e.data))}${e.hora?' '+esc(e.hora):''} · ${esc(e.titulo)}</option>`).join('');
+ F('ev').value=cur.ev||'';
+}
+F('ws').addEventListener('change',()=>{if(cur&&cur.tipo==='roteiro'){cur.ev=F('ev').value;evOpts()}});
+F('ev').addEventListener('change',()=>{const e=byId(F('ev').value);cur.ev=F('ev').value;if(e&&e.data)F('data').value=e.data});
+function rotBox(){
+ const r=byId(cur.id)?rotsDe(cur.id):[];
+ F('rotbox').innerHTML=`<h4><span>Roteiros desta gravação (${r.length})</span></h4>`+r.map(x=>`<div class="eq" style="grid-template-columns:minmax(0,1fr) auto"><span>${esc(x.titulo)}<small>${esc((RST.find(s=>s[0]===x.rst)||RST[0])[1])}${links(x.refs).length?' · '+links(x.refs).length+' referência(s)':''}</small></span><button type="button" class="ghost sm" data-openrot="${esc(x.id)}">Abrir</button></div>`).join('')+`<button type="button" class="ghost sm" data-newrot="1" style="margin-top:8px">+ Roteiro para esta gravação</button>`;
+}
+F('rotbox').addEventListener('click',e=>{
+ const o=e.target.closest('[data-openrot]'),n=e.target.closest('[data-newrot]');if(!o&&!n)return;
+ const ev=collect();close();put(ev,true);
+ if(o)return open(byId(o.dataset.openrot));
+ open({id:uid(),tipo:'roteiro',ws:ev.ws,data:ev.data,ev:ev.id,titulo:ev.titulo,rst:'ideia',texto:'',refs:''});
+});
+F('ler').addEventListener('click',()=>{$('#ler-t').textContent=F('titulo').value;$('#ler-b').textContent=F('texto').value||'(roteiro vazio)';$('#ler').classList.add('on');$('#ler').scrollTop=0});
+$('#ler-x').addEventListener('click',()=>$('#ler').classList.remove('on'));
+$('#ler').addEventListener('click',e=>{const b=e.target.closest('[data-fs]');if(!b)return;const el=$('#ler'),v=parseInt(getComputedStyle(el).getPropertyValue('--lfs'))||34;el.style.setProperty('--lfs',Math.max(18,Math.min(80,v+6*b.dataset.fs))+'px')});
 function open(it){
  if(it.tipo==='orc')return openO(it);
  cur={...it};
- const v={titulo:'',ws:'pessoal',data:'',hora:'',fim:'',local:'',status:'afazer',prio:'media',atual:'',alvo:'',un:'',rep:'',notas:'',nat:'entrada',cat:'Câmera',valor:'',diaria:'',serie:'',estado:'ok',ate:''};
+ const v={titulo:'',ws:'pessoal',data:'',hora:'',fim:'',local:'',status:'afazer',prio:'media',atual:'',alvo:'',un:'',rep:'',notas:'',nat:'entrada',cat:'Câmera',valor:'',diaria:'',serie:'',estado:'ok',ate:'',rst:'ideia',texto:'',refs:''};
  for(const k in v){const el=F(k==='cat'&&cur.tipo==='lanc'?'catl':k);if(el)el.value=cur[k]??v[k]}
  if(cur.tipo==='lanc')F('cat').value='Câmera';else F('catl').value='';
  F('inv').checked=true;
+ if(cur.tipo==='roteiro')evOpts();
  F('del').style.display=byId(cur.id)?'':'none';
  setTipo(cur.tipo||'evento');
  $('#ov').classList.add('on');setTimeout(()=>F('titulo').focus(),30);
 }
 function novo(tipo,extra){
- const t=tipo||{resumo:'evento',agenda:'evento',tarefas:'tarefa',metas:'meta',lembretes:'lembrete',orcamentos:'orc',financeiro:'lanc',patrimonio:'equip'}[S.view]||'evento';
+ const t=tipo||{resumo:'evento',agenda:'evento',tarefas:'tarefa',roteiros:'roteiro',metas:'meta',lembretes:'lembrete',orcamentos:'orc',financeiro:'lanc',patrimonio:'equip'}[S.view]||'evento';
  const ws=S.ws==='geral'?(t==='equip'?'jean':'pessoal'):S.ws;
  if(t==='orc')return openO({id:uid(),tipo:'orc',ws,data:'',status:'rascunho',imposto:6,margem:40,desconto:0,linhas:[{k:'serv',desc:'',qtd:1,valor:0}],...extra});
- open({id:uid(),tipo:t,ws,data:(t==='meta')?'':today(),status:'afazer',prio:'media',...extra});
+ open({id:uid(),tipo:t,ws,data:(t==='meta'||t==='roteiro')?'':today(),rst:'ideia',status:'afazer',prio:'media',...extra});
 }
 const close=()=>{$('#ov').classList.remove('on');cur=null};
 function collect(){
@@ -656,6 +712,7 @@ function collect(){
  if(t==='evento')Object.assign(it,{hora:F('hora').value,fim:F('fim').value,local:F('local').value.trim(),rep:F('rep').value,equip:cur.equip||[],conf:(cur.conf||[]).filter(x=>(cur.equip||[]).includes(x)),ret:(cur.ret||[]).filter(x=>(cur.equip||[]).includes(x))});
  if(t==='lembrete')Object.assign(it,{hora:F('hora').value,status:cur.status==='feito'?'feito':'afazer',rep:F('rep').value,ate:F('rep').value?F('ate').value:'',feitos:cur.feitos||[]});
  if(t==='tarefa')Object.assign(it,{status:F('status').value,prio:F('prio').value});
+ if(t==='roteiro')Object.assign(it,{ev:F('ev').value,rst:F('rst').value,texto:F('texto').value,refs:F('refs').value.trim()});
  if(t==='meta')Object.assign(it,{atual:num(F('atual').value),alvo:num(F('alvo').value),un:F('un').value.trim()});
  if(t==='equip')Object.assign(it,{cat:F('cat').value,valor:num(F('valor').value),diaria:num(F('diaria').value),serie:F('serie').value.trim(),estado:F('estado').value});
  if(t==='lanc')Object.assign(it,{rep:F('rep').value==='mensal'?'mensal':'',ate:F('rep').value==='mensal'?F('ate').value:'',nat:F('nat').value,valor:num(F('valor').value),cat:F('catl').value.trim(),orc:cur.orc||'',equipRef:cur.equipRef||''});
