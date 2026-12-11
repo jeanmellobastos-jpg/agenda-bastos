@@ -167,6 +167,8 @@ textarea{min-height:80px;resize:vertical;margin-top:6px}
 .fbtn .del:hover{background:var(--hov)}
 .eqbox{border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:4px 0 10px;max-height:260px;overflow-y:auto}
 .eqbox h4{margin:4px 0;font-size:14px;display:flex;justify-content:space-between;gap:8px}
+.ct{grid-template-columns:auto minmax(0,1fr) 110px auto!important;display:grid!important;align-items:center;gap:8px}.ct .cv{width:110px;padding:6px 8px;font-size:15px;text-align:right}.ct.done .t{text-decoration:line-through;color:var(--mut)}.ct .t{white-space:normal;overflow:visible;overflow-wrap:anywhere}@media(max-width:700px){.ct .t .pill{display:none}.ct .cv{width:92px}.ct{grid-template-columns:auto minmax(0,1fr) 92px auto!important}}
+.ctadd{display:flex;gap:8px;margin-top:10px}.ctadd input{flex:1;min-width:0}
 .eq{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:15px}
 .eqn{display:flex;gap:10px;align-items:center;cursor:pointer;min-width:0}
 .ck2{display:flex;gap:12px}.ck2 .chk{min-height:36px;font-size:14px;cursor:pointer}
@@ -321,7 +323,7 @@ const OLDV={painel:'resumo',calendario:'agenda'};
 const ENC=['Equipe','Domingo','Conteúdo','Revisão'];
 let MODELOS={};
 const TIPOS=[['evento','Compromisso'],['tarefa','Tarefa'],['lembrete','Lembrete'],['meta','Meta']];
-const TN={evento:'Compromisso',tarefa:'Tarefa',lembrete:'Lembrete',meta:'Meta',equip:'Equipamento',lanc:'Lançamento',orc:'Orçamento'};
+const TN={evento:'Compromisso',tarefa:'Tarefa',lembrete:'Lembrete',meta:'Meta',equip:'Equipamento',lanc:'Lançamento',orc:'Orçamento',conta:'Conta fixa'};
 const ST={afazer:'A fazer',fazendo:'Fazendo',feito:'Feito'};
 const OS={rascunho:'Rascunho',enviado:'Enviado',aprovado:'Aprovado',recusado:'Recusado'};
 const CATS=['Câmera','Lente','Áudio','Iluminação','Drone','Estabilizador','Tripé / suporte','Computador','Armazenamento','Acessório','Veículo','Outro'];
@@ -454,17 +456,21 @@ const modSec=()=>{
 const orcV=()=>V.orcBase();
 const visAll=t=>S.ws==='geral'?all(t):all(t).filter(i=>i.ws===S.ws);
 
-function casaSec(mes,f,k,L){
+const ctMes=(CT,mk)=>CT.map(c=>[c,(c.meses||{})[mk]]).filter(([,x])=>x&&num(x.v)>0).map(([c,x])=>({id:c.id,virt:1,tipo:'lanc',nat:'saida',ws:c.ws,titulo:c.titulo,cat:c.cat,valor:num(x.v),data:mk+'-01'}));
+function casaSec(mes,f,k,L,CT){
  const emp=fin(occ(all('lanc').filter(l=>l.ws!=='pessoal'),k+'-01',k+'-31'));
  const renda=emp.lucro+f.e,gastos=f.d,sobra=renda-gastos;
  const cats={};mes.filter(l=>l.nat==='saida').forEach(l=>{const c=l.cat||'Outros';cats[c]=(cats[c]||0)+num(l.valor)});
  const cl=Object.entries(cats).sort((a,b)=>b[1]-a[1]),mx=Math.max(1,...cl.map(c=>c[1]));
- const fixas=L.filter(l=>l.rep&&l.nat==='saida'&&(l.data||'')<=k+'-31'&&(!l.ate||l.ate>=k+'-01')),tf=fixas.reduce((a,l)=>a+num(l.valor),0);
+ const cts=[...CT].sort((a,b)=>(a.ordem??99)-(b.ordem??99)||a.titulo.localeCompare(b.titulo)),pg=cts.filter(c=>((c.meses||{})[k]||{}).pago).length,tc=cts.reduce((a,c)=>a+num(((c.meses||{})[k]||{}).v),0);
  return `<div class="sec"><h2>Gastos da família <button class="ghost sm" data-new="lanc" data-nat="saida">+ Despesa</button></h2>`+
   figs([['Entrou no mês',R(renda)],['Saiu (gastos da casa)',R(gastos)],['Sobrou',R(sobra),sobra<0?'neg':'']])+
   `<p class="pill">Entrou = lucro do mês das empresas (receitas menos despesas delas) + entradas do Pessoal.</p>
   <h3 style="font-size:15px;margin:16px 0 4px">Para onde foi o dinheiro</h3>${cl.map(([c,v])=>`<div class="hbar"><span>${esc(c)}</span><div class="track"><b style="width:${v/mx*100}%"></b></div><strong>${R(v)}</strong></div>`).join('')||'<div class="empty">Nenhum gasto lançado neste mês.</div>'}
-  <h3 style="font-size:15px;margin:16px 0 4px">Contas fixas <span class="pill">${R(tf)} por mês</span></h3>${fixas.map(l=>`<div class="row" data-id="${esc(l.id)}"><span class="t">${esc(l.titulo)}${l.cat?` <span class="pill">· ${esc(l.cat)}</span>`:''}</span><span class="tag">dia ${esc(String(pd(l.data).getDate()))}</span><strong class="r neg">− ${R(l.valor)}</strong></div>`).join('')||'<div class="empty">Nenhuma conta fixa ainda. Ao lançar uma despesa, escolha “Repetir: Todo mês”.</div>'}</div>`;
+  <h3 style="font-size:15px;margin:18px 0 4px">Contas do mês <span class="pill">${pg} de ${cts.length} pagas · ${R(tc)}</span></h3>
+  <p class="pill" style="margin:0 0 6px">Quando a conta chegar, digite o valor. Quando pagar, marque Paga. Cada mês começa em branco.</p>
+  ${cts.map(c=>{const x=(c.meses||{})[k]||{};return `<div class="row ct${x.pago?' done':''}" style="cursor:default"><label class="chk" title="Marcar como paga"><input type="checkbox" data-cp="${esc(c.id)}" ${x.pago?'checked':''}> Paga</label><span class="t">${esc(c.titulo)}${c.cat?` <span class="pill">· ${esc(c.cat)}</span>`:''}</span><input class="cv" type="number" inputmode="decimal" step="0.01" min="0" placeholder="R$ valor" data-cv="${esc(c.id)}" value="${x.v??''}" aria-label="Valor de ${esc(c.titulo)} neste mês"><button class="ghost sm" data-ctdel="${esc(c.id)}" aria-label="Remover ${esc(c.titulo)}">×</button></div>`}).join('')||'<div class="empty">Nenhuma conta fixa ainda.</div>'}
+  <form class="ctadd" data-ctadd="1"><input name="n" placeholder="Nova conta (ex.: Gás, Netflix)" aria-label="Nome da nova conta" required><button class="ghost sm">+ Adicionar conta</button></form></div>`;
 }
 const V={
 resumo(){
@@ -523,19 +529,19 @@ orcBase(){
  `<div class="scroll"><table class="stack"><thead><tr><th>Cliente / projeto</th><th>Empresa</th><th>Data</th><th>Status</th><th class="r">Total</th><th class="r">Lucro</th><th class="r">Margem</th></tr></thead><tbody>${a.map(o=>{const c=calc(o);return `<tr data-id="${esc(o.id)}"><td><strong>${esc(o.titulo)}</strong></td><td>${esc(wsOf(o.ws).name)}</td><td>${esc(fd(o.data))}</td><td><span class="tag${o.status==='aprovado'?' k':''}">${OS[o.status]||'Rascunho'}</span>${o.lancado?' <span class="pill">· lançado</span>':''}</td><td class="r">${R(c.total)}</td><td class="r ${c.lucro<0?'neg':''}">${R(c.lucro)}</td><td class="r">${Math.round(c.margem)}%</td></tr>`}).join('')}</tbody></table></div>`;
 },
 financeiro(){
- const m=S.fm,k=ym(m),L=visAll('lanc'),noMes=mk=>occ(L,mk+'-01',mk+'-31').map(l=>({...l,data:l.dia})),mes=noMes(k).sort((x,y)=>(y.data||'').localeCompare(x.data||''));
+ const m=S.fm,k=ym(m),L=visAll('lanc'),CT=visAll('conta'),noMes=mk=>[...occ(L,mk+'-01',mk+'-31').map(l=>({...l,data:l.dia})),...ctMes(CT,mk)],mes=noMes(k).sort((x,y)=>(y.data||'').localeCompare(x.data||''));
  const f=fin(mes);
  const months=[...Array(6)].map((_,i)=>new Date(m.getFullYear(),m.getMonth()-5+i,1));
  const fm=months.map(d=>[d,fin(noMes(ym(d)))]);
  const mx=Math.max(1,...fm.flatMap(([,x])=>[x.e,x.d+x.i]));
  const pend=visAll('orc').filter(o=>o.status==='aprovado'&&!o.lancado);
- const tot=fin([...L.filter(l=>!l.rep),...occ(L.filter(l=>l.rep),'0000-01-01',ym(new Date())+'-31')]);
+ const tot=fin([...L.filter(l=>!l.rep),...occ(L.filter(l=>l.rep),'0000-01-01',ym(new Date())+'-31'),...CT.flatMap(c=>Object.keys(c.meses||{}).filter(x=>x<=ym(new Date())).flatMap(x=>ctMes([c],x)))]);
  let por='',casa='';
- if(S.ws==='pessoal')casa=casaSec(mes,f,k,L);
+ if(S.ws==='pessoal')casa=casaSec(mes,f,k,L,CT);
  if(S.ws==='geral'){const r=WS.slice(1).map(w=>[w,fin(mes.filter(l=>l.ws===w.id))]);por=`<div class="sec"><h2>Por empresa no mês</h2><div class="scroll"><table><thead><tr><th>Empresa</th><th class="r">Receitas</th><th class="r">Despesas</th><th class="r">Lucro</th></tr></thead><tbody>${r.map(([w,x])=>`<tr data-ws="${w.id}"><td>${esc(w.name)}</td><td class="r">${R(x.e)}</td><td class="r">${R(x.d)}</td><td class="r ${x.lucro<0?'neg':''}">${R(x.lucro)}</td></tr>`).join('')}</tbody></table></div></div>`}
  return monthNav(m,'fm')+(S.ws==='pessoal'?'':figs([['Receitas',R(f.e)],['Despesas',R(f.d)],['Lucro operacional',R(f.lucro),f.lucro<0?'neg':''],['Investimentos',R(f.i)],['Margem',(f.e?Math.round(f.lucro/f.e*100):0)+'%',f.lucro<0?'neg':'']]))+
  `<div class="cols"><div>
-  ${casa}<div class="sec"><h2>Lançamentos do mês <button class="ghost sm" data-new="lanc">+ Lançamento</button></h2>${mes.map(l=>`<div class="row" data-id="${esc(l.id)}">${bd(l)}<span class="tm">${esc(fd(l.data).slice(0,5))}</span><span class="t">${esc(l.titulo)}${l.cat?` <span class="pill">· ${esc(l.cat)}</span>`:''}${l.rep?' <span class="pill">· todo mês</span>':''}</span>${l.nat==='investimento'?'<span class="tag">investimento</span>':''}<strong class="r ${l.nat==='entrada'?'':'neg'}">${l.nat==='entrada'?'+':'−'} ${R(l.valor)}</strong></div>`).join('')||empty('Nenhum lançamento neste mês.','lanc')}</div>
+  ${casa}<div class="sec"><h2>Lançamentos do mês <button class="ghost sm" data-new="lanc">+ Lançamento</button></h2>${mes.filter(l=>!l.virt).map(l=>`<div class="row" data-id="${esc(l.id)}">${bd(l)}<span class="tm">${esc(fd(l.data).slice(0,5))}</span><span class="t">${esc(l.titulo)}${l.cat?` <span class="pill">· ${esc(l.cat)}</span>`:''}${l.rep?' <span class="pill">· todo mês</span>':''}</span>${l.nat==='investimento'?'<span class="tag">investimento</span>':''}<strong class="r ${l.nat==='entrada'?'':'neg'}">${l.nat==='entrada'?'+':'−'} ${R(l.valor)}</strong></div>`).join('')||empty('Nenhum lançamento neste mês.','lanc')}</div>
   ${por}
  </div><div>
   <div class="sec"><h2>Últimos 6 meses</h2>${fm.map(([d,x])=>`<div style="margin:10px 0"><div style="display:flex;justify-content:space-between;font-size:14px"><span>${MES[d.getMonth()].slice(0,3)}/${String(d.getFullYear()).slice(2)}</span><strong class="${x.lucro<0?'neg':''}">${R(x.lucro)}</strong></div><div class="track" style="margin:3px 0"><b style="width:${x.e/mx*100}%"></b></div><div class="track"><b class="g" style="width:${(x.d+x.i)/mx*100}%"></b></div></div>`).join('')}<p class="pill">Barra preta: receitas · cinza: despesas + investimentos. Número: lucro operacional.</p></div>
@@ -777,7 +783,14 @@ $('#fa').addEventListener('submit',e=>{
 });
 
 /* ---------- modelos: importar e salvar ---------- */
+document.addEventListener('submit',e=>{
+ if(!e.target.dataset.ctadd)return;e.preventDefault();const n=e.target.n.value.trim();if(!n)return;
+ const l=n.toLowerCase(),cat=/mercado|compra/.test(l)?'Mercado':/aluguel|condom/.test(l)?'Moradia':/mei|das|imposto/.test(l)?'Impostos':/escola|curso|faculdade/.test(l)?'Educação':/plano|saúde|farm/.test(l)?'Saúde':/combust|gasolina|carro|ipva/.test(l)?'Transporte':'Contas da casa';
+ put({id:uid(),tipo:'conta',ws:'pessoal',titulo:n,cat,meses:{},criado:Date.now()});e.target.reset();
+});
 document.addEventListener('change',async e=>{
+ const cv=e.target.dataset.cv,cp=e.target.dataset.cp;
+ if(cv||cp){const c=byId(cv||cp),k=ym(S.fm);if(!c)return;const ms={...(c.meses||{})},x={...(ms[k]||{})};if(cv)x.v=e.target.value===''?'':num(e.target.value);else x.pago=e.target.checked;ms[k]=x;put({...c,meses:ms});return}
  if(e.target.id!=='imp'||!e.target.files[0])return;
  try{
   const d=JSON.parse(await e.target.files[0].text()),out=JSON.parse(JSON.stringify(MODELOS));let n=0;
@@ -822,6 +835,7 @@ document.body.addEventListener('click',e=>{
  if(g('data-acomp'))return openA();
  if(g('data-sair'))return FB&&FB.sair();
  if(el=g('data-delmod')){const[w,i]=el.dataset.delmod.split(':'),prev=JSON.parse(JSON.stringify(MODELOS)),m=(MODELOS[w]||[])[i];if(!m)return;MODELOS={...MODELOS,[w]:MODELOS[w].filter((_,k)=>k!=i)};FB.salvarModelos(MODELOS);render();toast('Modelo “'+m.n+'” excluído',()=>{MODELOS=prev;FB.salvarModelos(prev);render()});return}
+ if(el=g('data-ctdel')){const c=byId(el.dataset.ctdel);if(c&&confirm('Remover a conta “'+c.titulo+'” da lista? Os valores já lançados nela somem dos meses anteriores.'))del(c);return}
  if(el=e.target.closest('#view [data-id]')){const it=byId(el.dataset.id);if(it)open(it);return}
  if(el=g('data-day'))return novo('evento',{data:el.dataset.day});
 });
