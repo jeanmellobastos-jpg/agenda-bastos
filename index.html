@@ -751,7 +751,7 @@ $('#tundo').addEventListener('click',()=>{if(undo)undo();undo=null;$('#toast').c
 $('#novo').addEventListener('click',()=>novo());
 $('#q').addEventListener('input',e=>{S.q=e.target.value.trim().toLowerCase();render()});
 document.body.addEventListener('click',e=>{
- if(e.target.closest('.ov'))return;
+ if(e.target.closest('.ov,#gate')||$('#gate').classList.contains('on'))return;
  const g=k=>e.target.closest('['+k+']');
  let el;
  if(el=g('data-ws'))return go(el.dataset.ws);
