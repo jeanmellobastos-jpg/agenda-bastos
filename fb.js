@@ -35,7 +35,7 @@ export async function entrar() {
 export const sair = () => signOut(auth);
 
 // itens: compromissos, tarefas, metas, lembretes, orçamentos, lançamentos e equipamentos
-export const ouvirItens = (ok, erro) => onSnapshot(collection(db, 'agenda_itens'), s => ok(s.docs.map(d => ({ ...d.data(), id: d.id })), s.metadata.fromCache), erro);
+export const ouvirItens = (ok, erro) => onSnapshot(collection(db, 'agenda_itens'), { includeMetadataChanges: true }, s => ok(s.docs.map(d => ({ ...d.data(), id: d.id })), s.metadata.fromCache), erro);
 export const salvarItem = it => setDoc(doc(db, 'agenda_itens', it.id), it);
 export const apagarItem = id => deleteDoc(doc(db, 'agenda_itens', id));
 
